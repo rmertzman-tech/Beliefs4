@@ -59,15 +59,27 @@
             </div>
         </div>
 
-        <!-- Initial screen: Resume or Start New -->
-        <div id="initial-screen" class="hidden text-center card p-8">
-            <h1 class="text-3xl font-bold mb-6">Beliefs Exploration</h1>
-            <p class="mb-8 text-gray-600">You can start a new session or resume your previous one if available.</p>
-            <div class="flex justify-center gap-4">
-                <button id="resume-btn" class="btn btn-secondary px-6 py-3 rounded-lg font-semibold text-lg">Resume</button>
-                <button id="new-btn" class="btn btn-primary px-6 py-3 rounded-lg font-semibold text-lg">Start New</button>
+        <!-- NEW: Choice Screen -->
+        <div id="choice-screen" class="hidden text-center card p-8">
+            <h1 class="text-3xl font-bold mb-4">Choose Your Exploration</h1>
+            <p class="mb-8 text-gray-600">Would you like to explore your general, foundational beliefs or analyze your beliefs about a specific, real-life challenge?</p>
+            <div class="flex flex-col sm:flex-row justify-center gap-4">
+                <button id="general-beliefs-btn" class="btn btn-primary px-6 py-3 rounded-lg font-semibold text-lg">Explore General Beliefs</button>
+                <button id="specific-challenge-btn" class="btn btn-secondary px-6 py-3 rounded-lg font-semibold text-lg">Analyze a Specific Challenge</button>
+            </div>
+             <div class="mt-8">
+                <button id="resume-btn" class="text-indigo-600 hover:text-indigo-800 font-semibold hidden">Resume Previous Session</button>
             </div>
         </div>
+        
+        <!-- NEW: Domain Input Screen -->
+        <div id="domain-screen" class="hidden card p-8">
+            <h2 class="text-2xl font-bold text-gray-800 mb-4">Identify a Moral Challenge</h2>
+            <p class="text-gray-600 mb-6">Describe a specific, real-life situation where you felt conflicted, stuck, or uncertain. This will be the focus of your analysis.</p>
+            <input type="text" id="domain-input" class="w-full p-3 border border-gray-300 rounded-lg text-lg focus:ring-2 focus:ring-indigo-400 focus:outline-none" placeholder="e.g., Pressure to cheat on an assignment...">
+            <button id="begin-analysis-btn" class="mt-6 btn btn-primary w-full py-3 rounded-lg font-semibold text-lg">Begin Analysis</button>
+        </div>
+
 
         <!-- Main question interface -->
         <div id="question-screen" class="hidden card p-8">
@@ -90,10 +102,9 @@
 
         <!-- Summary screen -->
         <div id="summary-screen" class="hidden card p-8">
-            <h2 class="text-3xl font-bold mb-6 text-center">Summary of Your Beliefs</h2>
+            <h2 class="text-3xl font-bold mb-6 text-center" id="summary-title"></h2>
             <div id="summary-content" class="space-y-4"></div>
-            <!-- UPDATED: Added Download Button -->
-            <div class="text-center mt-8 flex justify-center gap-4">
+            <div class="text-center mt-8 flex flex-col sm:flex-row justify-center gap-4">
                 <button id="back-to-questions-btn" class="btn btn-secondary px-6 py-3 rounded-lg font-semibold">Back to Questions</button>
                 <button id="download-summary-btn" class="btn btn-primary px-6 py-3 rounded-lg font-semibold">Download Summary</button>
             </div>
@@ -102,89 +113,119 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            // Application state and elements
-            const introScreen = document.getElementById('intro-screen');
-            const initialScreen = document.getElementById('initial-screen');
-            const questionScreen = document.getElementById('question-screen');
-            const summaryScreen = document.getElementById('summary-screen');
+            // --- Elements ---
+            const screens = {
+                intro: document.getElementById('intro-screen'),
+                choice: document.getElementById('choice-screen'),
+                domain: document.getElementById('domain-screen'),
+                question: document.getElementById('question-screen'),
+                summary: document.getElementById('summary-screen'),
+            };
 
-            const continueBtn = document.getElementById('continue-btn');
-            const resumeBtn = document.getElementById('resume-btn');
-            const newBtn = document.getElementById('new-btn');
-            const prevBtn = document.getElementById('prev-btn');
-            const nextBtn = document.getElementById('next-btn');
-            const summaryBtn = document.getElementById('summary-btn');
-            const backToQuestionsBtn = document.getElementById('back-to-questions-btn');
-            const downloadSummaryBtn = document.getElementById('download-summary-btn'); // New button
+            const buttons = {
+                continue: document.getElementById('continue-btn'),
+                generalBeliefs: document.getElementById('general-beliefs-btn'),
+                specificChallenge: document.getElementById('specific-challenge-btn'),
+                resume: document.getElementById('resume-btn'),
+                beginAnalysis: document.getElementById('begin-analysis-btn'),
+                prev: document.getElementById('prev-btn'),
+                next: document.getElementById('next-btn'),
+                summary: document.getElementById('summary-btn'),
+                backToQuestions: document.getElementById('back-to-questions-btn'),
+                downloadSummary: document.getElementById('download-summary-btn'),
+            };
 
-            const questionTitle = document.getElementById('question-title');
-            const questionText = document.getElementById('question-text');
-            const questionCounter = document.getElementById('question-counter');
-            const responseTextArea = document.getElementById('response');
-            const summaryContent = document.getElementById('summary-content');
+            const displays = {
+                questionTitle: document.getElementById('question-title'),
+                questionText: document.getElementById('question-text'),
+                questionCounter: document.getElementById('question-counter'),
+                summaryTitle: document.getElementById('summary-title'),
+                summaryContent: document.getElementById('summary-content'),
+            };
+            
+            const inputs = {
+                domain: document.getElementById('domain-input'),
+                response: document.getElementById('response'),
+            };
 
-            const storageKey = 'beliefs_app_state';
+            // --- Storage Keys ---
+            const GENERAL_KEY = 'beliefs_app_general_state';
+            const SPECIFIC_KEY = 'beliefs_app_specific_state';
 
-            // --- Questions Data ---
-            const questions = [
+            // --- Question Data ---
+            const generalQuestions = [
                 { title: "Belief 1: The Nature of Reality", text: "What do you believe is the fundamental nature of reality? Is it purely physical, or is there a spiritual or metaphysical dimension?" },
                 { title: "Belief 2: Purpose and Meaning", text: "What is the purpose of life, if any? Where do you find meaning?" },
                 { title: "Belief 3: Morality and Ethics", text: "Where do your moral and ethical principles come from? Are they objective or subjective?" },
                 { title: "Belief 4: Human Nature", text: "Are humans fundamentally good, evil, or a blank slate? What is the potential of a human being?" },
                 { title: "Belief 5: The Future", text: "What are your hopes and fears for the future of humanity and the planet?" }
             ];
+            
+            const specificQuestions = [
+                { title: "Past Belief", text: "Thinking back, what is a significant belief about '__DOMAIN__' that you used to hold but no longer do? What caused it to change?" },
+                { title: "Present Belief", text: "Right now, what is your most central and impactful belief about how '__DOMAIN__' works?" },
+                { title: "Future Belief", text: "As you continue to learn and grow, what do you hope your core belief about '__DOMAIN__' will evolve into?" },
+                { title: "Belief about Self (Past)", text: "In the past, what did you believe about your own capabilities and limitations within '__DOMAIN__'?" },
+                { title: "Belief about Self (Present)", text: "Today, what do you believe is true about your role and potential in this area?" },
+                { title: "Belief about Self (Future)", text: "What new beliefs about yourself would you like to cultivate to be more effective and authentic in '__DOMAIN__'?" },
+            ];
 
-            let currentState = {
-                currentQuestionIndex: 0,
-                responses: Array(questions.length).fill('')
-            };
+            // --- App State ---
+            let currentState = {};
+            let currentMode = ''; // 'general' or 'specific'
 
             // --- Initialization ---
             function init() {
-                const savedState = localStorage.getItem(storageKey);
-                if (savedState) {
-                    resumeBtn.classList.remove('btn-disabled');
-                    resumeBtn.disabled = false;
-                } else {
-                    resumeBtn.classList.add('btn-disabled');
-                    resumeBtn.disabled = true;
+                const generalSave = localStorage.getItem(GENERAL_KEY);
+                const specificSave = localStorage.getItem(SPECIFIC_KEY);
+                if (generalSave || specificSave) {
+                    buttons.resume.classList.remove('hidden');
                 }
                 showScreen('intro');
             }
 
-            // --- Event Listeners ---
-            continueBtn.addEventListener('click', () => showScreen('initial'));
-            newBtn.addEventListener('click', startNewSession);
-            resumeBtn.addEventListener('click', resumeSession);
-            nextBtn.addEventListener('click', handleNext);
-            prevBtn.addEventListener('click', handlePrev);
-            summaryBtn.addEventListener('click', showSummary);
-            backToQuestionsBtn.addEventListener('click', () => showScreen('question'));
-            responseTextArea.addEventListener('input', saveCurrentResponse);
-            downloadSummaryBtn.addEventListener('click', downloadSummary); // New listener
+            // --- Screen Navigation ---
+            function showScreen(screenName) {
+                Object.values(screens).forEach(screen => screen.classList.add('hidden'));
+                if (screens[screenName]) {
+                    screens[screenName].classList.remove('hidden');
+                }
+            }
 
-            // --- Core Logic ---
-            function startNewSession() {
+            // --- Session Management ---
+            function startNewSession(mode) {
+                currentMode = mode;
                 currentState = {
                     currentQuestionIndex: 0,
-                    responses: Array(questions.length).fill('')
+                    responses: Array(getQuestions().length).fill(''),
+                    domain: (mode === 'specific') ? inputs.domain.value.trim() : 'General'
                 };
-                saveState();
                 renderQuestion();
                 showScreen('question');
             }
             
             function resumeSession() {
-                const savedState = localStorage.getItem(storageKey);
-                if (savedState) {
-                    currentState = JSON.parse(savedState);
-                    renderQuestion();
-                    showScreen('question');
+                const generalSave = JSON.parse(localStorage.getItem(GENERAL_KEY));
+                const specificSave = JSON.parse(localStorage.getItem(SPECIFIC_KEY));
+
+                // Simple logic: resume the most recently updated one.
+                // A more complex UI could let the user choose.
+                if (generalSave && (!specificSave || generalSave.timestamp > specificSave.timestamp)) {
+                    currentState = generalSave;
+                    currentMode = 'general';
+                } else if (specificSave) {
+                    currentState = specificSave;
+                    currentMode = 'specific';
+                } else {
+                    return; // Should not happen if resume button is visible
                 }
+                renderQuestion();
+                showScreen('question');
             }
 
+            // --- Core Logic ---
             function handleNext() {
-                if (currentState.currentQuestionIndex < questions.length - 1) {
+                if (currentState.currentQuestionIndex < getQuestions().length - 1) {
                     currentState.currentQuestionIndex++;
                     renderQuestion();
                 } else {
@@ -200,83 +241,96 @@
             }
 
             function saveCurrentResponse() {
-                currentState.responses[currentState.currentQuestionIndex] = responseTextArea.value;
+                currentState.responses[currentState.currentQuestionIndex] = inputs.response.value;
                 saveState();
             }
 
             function saveState() {
-                localStorage.setItem(storageKey, JSON.stringify(currentState));
+                const key = currentMode === 'general' ? GENERAL_KEY : SPECIFIC_KEY;
+                currentState.timestamp = new Date().getTime(); // For resume logic
+                localStorage.setItem(key, JSON.stringify(currentState));
             }
 
-            // --- NEW: Download Function ---
+            function getQuestions() {
+                return currentMode === 'general' ? generalQuestions : specificQuestions;
+            }
+
             function downloadSummary() {
-                // Create a formatted string with all the questions and answers.
-                let summaryText = "Summary of My Beliefs\n\n";
+                let summaryText = `Summary of My Beliefs (${currentState.domain})\n\n`;
+                const questions = getQuestions();
                 questions.forEach((q, index) => {
                     const response = currentState.responses[index] || 'No response given.';
+                    const questionText = q.text.replace(/__DOMAIN__/g, `this situation with "${currentState.domain}"`);
                     summaryText += `--- ${q.title} ---\n`;
-                    summaryText += `${response}\n\n`;
+                    summaryText += `Q: ${questionText}\n`;
+                    summaryText += `A: ${response}\n\n`;
                 });
 
-                // Create a blob object which is a file-like object of immutable, raw data.
                 const blob = new Blob([summaryText], { type: 'text/plain;charset=utf-8' });
-                
-                // Create a temporary link element to trigger the download.
                 const link = document.createElement('a');
                 link.href = URL.createObjectURL(blob);
-                link.download = 'beliefs_summary.txt'; // The default filename for the download
+                const filename = `${currentState.domain.replace(/\s+/g, '-')}-Beliefs-Summary.txt`;
+                link.download = filename;
                 
-                // Append, click, and then remove the link from the document.
                 document.body.appendChild(link);
                 link.click();
                 document.body.removeChild(link);
             }
 
-            // --- Rendering and UI ---
+            // --- Rendering ---
             function renderQuestion() {
+                const questions = getQuestions();
                 const index = currentState.currentQuestionIndex;
                 const question = questions[index];
-                questionTitle.textContent = question.title;
-                questionText.textContent = question.text;
-                responseTextArea.value = currentState.responses[index] || '';
-                questionCounter.textContent = `Question ${index + 1} of ${questions.length}`;
+                
+                displays.questionTitle.textContent = question.title;
+                displays.questionText.textContent = question.text.replace(/__DOMAIN__/g, `this situation with "${currentState.domain}"`);
+                inputs.response.value = currentState.responses[index] || '';
+                displays.questionCounter.textContent = `Question ${index + 1} of ${questions.length}`;
 
-                prevBtn.style.visibility = index === 0 ? 'hidden' : 'visible';
-                nextBtn.textContent = index === questions.length - 1 ? 'Finish' : 'Next';
+                buttons.prev.style.visibility = index === 0 ? 'hidden' : 'visible';
+                buttons.next.textContent = index === questions.length - 1 ? 'Finish' : 'Next';
             }
 
             function showSummary() {
-                summaryContent.innerHTML = '';
+                displays.summaryContent.innerHTML = '';
+                displays.summaryTitle.textContent = `Summary of Your Beliefs (${currentState.domain})`;
+                const questions = getQuestions();
                 questions.forEach((q, index) => {
                     const response = currentState.responses[index];
                     const summaryItem = document.createElement('div');
-                    summaryItem.className = 'p-4 border rounded-lg bg-gray-50';
+                    summaryItem.className = 'p-4 border rounded-lg bg-gray-50 text-left';
+                    const questionText = q.text.replace(/__DOMAIN__/g, `this situation with "${currentState.domain}"`);
                     summaryItem.innerHTML = `
                         <h3 class="font-bold text-lg text-indigo-700">${q.title}</h3>
-                        <p class="mt-2 text-gray-700">${response ? response.replace(/\n/g, '<br>') : '<em>No response given.</em>'}</p>
+                        <p class="mt-1 text-gray-500 italic">Q: ${questionText}</p>
+                        <p class="mt-2 text-gray-800">${response ? response.replace(/\n/g, '<br>') : '<em>No response given.</em>'}</p>
                     `;
-                    summaryContent.appendChild(summaryItem);
+                    displays.summaryContent.appendChild(summaryItem);
                 });
                 showScreen('summary');
             }
-
-            function showScreen(screenName) {
-                introScreen.classList.add('hidden');
-                initialScreen.classList.add('hidden');
-                questionScreen.classList.add('hidden');
-                summaryScreen.classList.add('hidden');
-
-                if (screenName === 'intro') {
-                    introScreen.classList.remove('hidden');
-                } else if (screenName === 'initial') {
-                    initialScreen.classList.remove('hidden');
-                } else if (screenName === 'question') {
-                    questionScreen.classList.remove('hidden');
-                } else if (screenName === 'summary') {
-                    summaryScreen.classList.remove('hidden');
-                }
-            }
             
+            // --- Event Listeners ---
+            buttons.continue.addEventListener('click', () => showScreen('choice'));
+            buttons.generalBeliefs.addEventListener('click', () => startNewSession('general'));
+            buttons.specificChallenge.addEventListener('click', () => showScreen('domain'));
+            buttons.beginAnalysis.addEventListener('click', () => {
+                if (inputs.domain.value.trim()) {
+                    startNewSession('specific');
+                } else {
+                    alert('Please describe your challenge to continue.');
+                }
+            });
+            buttons.resume.addEventListener('click', resumeSession);
+            buttons.next.addEventListener('click', handleNext);
+            buttons.prev.addEventListener('click', handlePrev);
+            buttons.summary.addEventListener('click', showSummary);
+            buttons.backToQuestions.addEventListener('click', () => showScreen('question'));
+            buttons.downloadSummary.addEventListener('click', downloadSummary);
+            inputs.response.addEventListener('input', saveCurrentResponse);
+            
+            // --- Start the app ---
             init();
         });
     </script>
