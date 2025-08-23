@@ -48,9 +48,20 @@
 <body class="bg-gray-100 text-gray-800 flex items-center justify-center min-h-screen p-4">
 
     <div id="app" class="w-full max-w-2xl mx-auto">
+        <!-- Introduction Screen -->
+        <div id="intro-screen" class="card p-8 text-left">
+            <h1 class="text-3xl font-bold mb-4 text-center">Welcome to the Beliefs Explorer</h1>
+            <p class="mb-4 text-gray-700">This is the first step in a larger journey to build your own <strong>Personal Reality Framework (PRF)</strong>—the internal model you use to make sense of the world and navigate your life.</p>
+            <p class="mb-4 text-gray-700">In this module, you will explore your foundational beliefs. Thinking deeply about these questions is crucial because your beliefs are the bedrock upon which your rules, actions, and identity are built.</p>
+            <p class="mb-4 text-gray-700">After completing this and the other inquiry apps (<strong>B</strong>eliefs, <strong>R</strong>ules, <strong>O</strong>ntology, <strong>A</strong>uthenticity, and possibly more), you will save your summary from each one. You will then manually bring all of this data together in the final <strong>PRF Synthesizer-Analyzer</strong> to see the full picture of your framework.</p>
+            <div class="text-center mt-6">
+                <button id="continue-btn" class="btn btn-primary px-6 py-3 rounded-lg font-semibold text-lg">Continue</button>
+            </div>
+        </div>
+
         <!-- Initial screen: Resume or Start New -->
-        <div id="initial-screen" class="text-center card p-8">
-            <h1 class="text-3xl font-bold mb-6">Welcome to the Beliefs Exploration</h1>
+        <div id="initial-screen" class="hidden text-center card p-8">
+            <h1 class="text-3xl font-bold mb-6">Beliefs Exploration</h1>
             <p class="mb-8 text-gray-600">You can start a new session or resume your previous one if available.</p>
             <div class="flex justify-center gap-4">
                 <button id="resume-btn" class="btn btn-secondary px-6 py-3 rounded-lg font-semibold text-lg">Resume</button>
@@ -81,8 +92,10 @@
         <div id="summary-screen" class="hidden card p-8">
             <h2 class="text-3xl font-bold mb-6 text-center">Summary of Your Beliefs</h2>
             <div id="summary-content" class="space-y-4"></div>
-            <div class="text-center mt-8">
+            <!-- UPDATED: Added Download Button -->
+            <div class="text-center mt-8 flex justify-center gap-4">
                 <button id="back-to-questions-btn" class="btn btn-secondary px-6 py-3 rounded-lg font-semibold">Back to Questions</button>
+                <button id="download-summary-btn" class="btn btn-primary px-6 py-3 rounded-lg font-semibold">Download Summary</button>
             </div>
         </div>
     </div>
@@ -90,16 +103,19 @@
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             // Application state and elements
+            const introScreen = document.getElementById('intro-screen');
             const initialScreen = document.getElementById('initial-screen');
             const questionScreen = document.getElementById('question-screen');
             const summaryScreen = document.getElementById('summary-screen');
 
+            const continueBtn = document.getElementById('continue-btn');
             const resumeBtn = document.getElementById('resume-btn');
             const newBtn = document.getElementById('new-btn');
             const prevBtn = document.getElementById('prev-btn');
             const nextBtn = document.getElementById('next-btn');
             const summaryBtn = document.getElementById('summary-btn');
             const backToQuestionsBtn = document.getElementById('back-to-questions-btn');
+            const downloadSummaryBtn = document.getElementById('download-summary-btn'); // New button
 
             const questionTitle = document.getElementById('question-title');
             const questionText = document.getElementById('question-text');
@@ -133,9 +149,11 @@
                     resumeBtn.classList.add('btn-disabled');
                     resumeBtn.disabled = true;
                 }
+                showScreen('intro');
             }
 
             // --- Event Listeners ---
+            continueBtn.addEventListener('click', () => showScreen('initial'));
             newBtn.addEventListener('click', startNewSession);
             resumeBtn.addEventListener('click', resumeSession);
             nextBtn.addEventListener('click', handleNext);
@@ -143,6 +161,7 @@
             summaryBtn.addEventListener('click', showSummary);
             backToQuestionsBtn.addEventListener('click', () => showScreen('question'));
             responseTextArea.addEventListener('input', saveCurrentResponse);
+            downloadSummaryBtn.addEventListener('click', downloadSummary); // New listener
 
             // --- Core Logic ---
             function startNewSession() {
@@ -155,16 +174,12 @@
                 showScreen('question');
             }
             
-            // --- MODIFIED FUNCTION ---
-            // This is the key change. Instead of going straight to the summary,
-            // it loads the saved state and renders the question screen,
-            // allowing the user to continue where they left off.
             function resumeSession() {
                 const savedState = localStorage.getItem(storageKey);
                 if (savedState) {
                     currentState = JSON.parse(savedState);
-                    renderQuestion(); // Render the last viewed question
-                    showScreen('question'); // Show the question screen
+                    renderQuestion();
+                    showScreen('question');
                 }
             }
 
@@ -173,7 +188,7 @@
                     currentState.currentQuestionIndex++;
                     renderQuestion();
                 } else {
-                    showSummary(); // Go to summary after the last question
+                    showSummary();
                 }
             }
 
@@ -193,6 +208,30 @@
                 localStorage.setItem(storageKey, JSON.stringify(currentState));
             }
 
+            // --- NEW: Download Function ---
+            function downloadSummary() {
+                // Create a formatted string with all the questions and answers.
+                let summaryText = "Summary of My Beliefs\n\n";
+                questions.forEach((q, index) => {
+                    const response = currentState.responses[index] || 'No response given.';
+                    summaryText += `--- ${q.title} ---\n`;
+                    summaryText += `${response}\n\n`;
+                });
+
+                // Create a blob object which is a file-like object of immutable, raw data.
+                const blob = new Blob([summaryText], { type: 'text/plain;charset=utf-8' });
+                
+                // Create a temporary link element to trigger the download.
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = 'beliefs_summary.txt'; // The default filename for the download
+                
+                // Append, click, and then remove the link from the document.
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            }
+
             // --- Rendering and UI ---
             function renderQuestion() {
                 const index = currentState.currentQuestionIndex;
@@ -202,13 +241,12 @@
                 responseTextArea.value = currentState.responses[index] || '';
                 questionCounter.textContent = `Question ${index + 1} of ${questions.length}`;
 
-                // Update button visibility
                 prevBtn.style.visibility = index === 0 ? 'hidden' : 'visible';
                 nextBtn.textContent = index === questions.length - 1 ? 'Finish' : 'Next';
             }
 
             function showSummary() {
-                summaryContent.innerHTML = ''; // Clear previous summary
+                summaryContent.innerHTML = '';
                 questions.forEach((q, index) => {
                     const response = currentState.responses[index];
                     const summaryItem = document.createElement('div');
@@ -223,11 +261,14 @@
             }
 
             function showScreen(screenName) {
+                introScreen.classList.add('hidden');
                 initialScreen.classList.add('hidden');
                 questionScreen.classList.add('hidden');
                 summaryScreen.classList.add('hidden');
 
-                if (screenName === 'initial') {
+                if (screenName === 'intro') {
+                    introScreen.classList.remove('hidden');
+                } else if (screenName === 'initial') {
                     initialScreen.classList.remove('hidden');
                 } else if (screenName === 'question') {
                     questionScreen.classList.remove('hidden');
@@ -236,7 +277,6 @@
                 }
             }
             
-            // Start the application
             init();
         });
     </script>
