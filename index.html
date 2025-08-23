@@ -81,8 +81,16 @@
         <!-- Introduction Screen -->
         <div id="intro-screen" class="card p-8 text-left">
             <h1 class="text-3xl font-bold mb-4 text-center">Welcome to the Beliefs Explorer</h1>
-            <p class="mb-4 text-gray-700">This is the first step in a larger journey to build your own <strong>Personal Reality Framework (PRF)</strong>—the internal model you use to make sense of the world and navigate your life.</p>
-            <p class="mb-4 text-gray-700">The insights you gain here will directly connect to the next explorers: <strong>Rules, Ontology, and Authenticity</strong>. Ultimately, you will bring all of these ideas together in the <strong>PRF Synthesizer</strong>.</p>
+            <p class="mb-4 text-gray-700">This is the first of four explorers (<strong>B</strong>eliefs, <strong>R</strong>ules, <strong>O</strong>ntology, <strong>A</strong>uthenticity) designed to help you build your <strong>Personal Reality Framework (PRF)</strong>. Each app will help you reflect on a different part of your internal world.</p>
+            <p class="mb-4 text-gray-700">After using each explorer, you will bring your reflections into the final <strong>PRF Synthesizer</strong> to see the full picture.</p>
+            <div class="bg-indigo-50 border-l-4 border-indigo-500 text-indigo-800 p-4 rounded-md my-6">
+                <h3 class="font-bold">Saving and Transferring Your Work</h3>
+                <p class="mt-2">You have two options for moving your summaries to the Synthesizer:</p>
+                <ul class="list-disc list-inside mt-2 space-y-1">
+                    <li><strong>Save to Synthesizer:</strong> The easiest option if you are using the same computer and browser for the whole project.</li>
+                    <li><strong>Download Summary:</strong> The best option if you switch between computers or want a permanent backup file.</li>
+                </ul>
+            </div>
             <div class="text-center mt-6">
                 <button id="continue-btn" class="btn btn-primary px-6 py-3 rounded-lg font-semibold text-lg">Continue</button>
             </div>
@@ -145,7 +153,6 @@
             <div class="text-center mt-8 flex flex-col sm:flex-row justify-center gap-4">
                 <button id="back-to-questions-btn" class="btn btn-secondary px-6 py-3 rounded-lg font-semibold">Back to Questions</button>
                 <button id="download-summary-btn" class="btn btn-primary px-6 py-3 rounded-lg font-semibold">Download Summary</button>
-                <!-- NEW: Save to Synthesizer Button -->
                 <button id="save-to-synth-btn" class="btn btn-primary bg-green-600 hover:bg-green-700 px-6 py-3 rounded-lg font-semibold">Save to Synthesizer</button>
             </div>
             <div class="mt-6 text-center">
@@ -182,7 +189,7 @@
                 summary: document.getElementById('summary-btn'),
                 backToQuestions: document.getElementById('back-to-questions-btn'),
                 downloadSummary: document.getElementById('download-summary-btn'),
-                saveToSynth: document.getElementById('save-to-synth-btn'), // New
+                saveToSynth: document.getElementById('save-to-synth-btn'),
                 backToIntro: document.getElementById('back-to-intro-btn'),
                 backToChoice: document.getElementById('back-to-choice-btn'),
                 questionStartOver: document.getElementById('question-start-over-btn'),
@@ -197,7 +204,7 @@
             // --- Storage Keys ---
             const GENERAL_KEY = 'beliefs_app_general_state';
             const SPECIFIC_KEY = 'beliefs_app_specific_state';
-            const SYNTH_KEY = 'prf_beliefs_data'; // New key for synthesizer data
+            const SYNTH_KEY = 'prf_beliefs_data';
 
             // --- Question Data ---
             const generalQuestions = [
@@ -314,7 +321,6 @@
                 return currentMode === 'general' ? generalQuestions : specificQuestions;
             }
             
-            // --- NEW: Helper function to generate summary text ---
             function generateSummaryText() {
                 let summaryText = `(File: ${currentState.domain.replace(/\s+/g, '-')}-Beliefs-Summary.txt)\n\n`;
                 const questions = getQuestions();
@@ -340,7 +346,6 @@
                 document.body.removeChild(link);
             }
             
-            // --- NEW: Save to Synthesizer Logic ---
             function saveToSynthesizer() {
                 const summaryText = generateSummaryText();
                 let existingData = localStorage.getItem(SYNTH_KEY) || '';
@@ -407,7 +412,7 @@
             buttons.summary.addEventListener('click', showSummary);
             buttons.backToQuestions.addEventListener('click', () => showScreen('question'));
             buttons.downloadSummary.addEventListener('click', downloadSummary);
-            buttons.saveToSynth.addEventListener('click', saveToSynthesizer); // New
+            buttons.saveToSynth.addEventListener('click', saveToSynthesizer);
             inputs.response.addEventListener('input', saveCurrentResponse);
             buttons.backToIntro.addEventListener('click', () => showScreen('intro'));
             buttons.backToChoice.addEventListener('click', () => showScreen('choice'));
